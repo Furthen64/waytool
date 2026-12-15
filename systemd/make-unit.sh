@@ -1,15 +1,15 @@
 #!/bin/sh
-# Print the waytool systemd user unit, with the daemon binary's
+# Print the guisesh systemd user unit, with the daemon binary's
 # absolute path filled in for @BIN@:
 #
-#     systemd/make-unit.sh /usr/bin/waytool > waytool.service
+#     systemd/make-unit.sh /usr/bin/guisesh > guisesh.service
 #
-# Used by gnome-extension/install.sh, the packaging, and CI.
+# Used by gnome-extension/install.sh and CI.
 
 set -eu
 
 if [ $# -ne 1 ]; then
-    echo "usage: $0 /absolute/path/to/waytool" >&2
+    echo "usage: $0 /absolute/path/to/guisesh" >&2
     exit 2
 fi
 bin=$1
@@ -30,4 +30,4 @@ while IFS= read -r line || [ -n "$line" ]; do
         *@BIN@*) printf '%s\n' "${line%%@BIN@*}$bin${line#*@BIN@}" ;;
         *) printf '%s\n' "$line" ;;
     esac
-done < "$(dirname "$0")/waytool.service.in"
+done < "$(dirname "$0")/guisesh.service.in"

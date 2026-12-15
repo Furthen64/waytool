@@ -1,0 +1,9 @@
+# Keywords and units are case-insensitive; extra whitespace between
+# arguments is fine; values keep their case.
+Target   Id="7"
+focus
+Key      Ctrl+l
+Type     "MixedCase Text"
+wait	250MS
+sCrEeNsHot "Shot-One.PNG"
+assert_pixel 1 2 #AbCdEf ToLeRaNcE 3

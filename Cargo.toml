@@ -1,10 +1,14 @@
 [package]
-name = "waytool"
-version = "1.0.1"
+# Fork of waytool 1.0.1 (Apache-2.0; see LICENSE and the attribution in
+# README.md). Versioning restarts with the fork; see tasks/T02 for the
+# fork decisions.
+name = "guisesh"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
-description = "Command-line automation for Wayland: keyboard and pointer input, screenshots and window control on GNOME, KDE, wlroots compositors, Hyprland and niri"
+description = "gnomes-focused Wayland GUI automation for AI agents: manuscript-driven keyboard and pointer input, screenshots and window control, derived from waytool"
 license = "Apache-2.0"
+# Upstream project, kept for attribution; this fork is developed privately.
 repository = "https://github.com/mx-shift/waytool"
 readme = "README.md"
 
@@ -36,47 +40,8 @@ zbus = { version = "6.0.0", default-features = false, features = ["tokio", "p2p"
 [profile.release]
 strip = true
 
-# Packaging. Both tools read target/release/waytool.service, which
-# is generated before packaging:
-#   systemd/make-unit.sh /usr/bin/waytool > target/release/waytool.service
-
-[package.metadata.deb]
-maintainer = "Rick Altherr <rick@mxshift.com>"
-copyright = "Rick Altherr"
-license-file = ["LICENSE", "0"]
-section = "utils"
-depends = "$auto"
-suggests = "gnome-shell"
-extended-description = """\
-Synthetic keyboard and pointer input, per-monitor screenshots and window \
-control on a Wayland desktop, through the freedesktop RemoteDesktop and \
-ScreenCast portals or Wayland's virtual input and capture protocols. \
-Includes a systemd user unit for the daemon, a KWin script for windows \
-on KDE Plasma, and an optional gnome-shell extension for windows and \
-text input on GNOME."""
-assets = [
-    ["target/release/waytool", "usr/bin/", "755"],
-    ["target/release/waytool.service", "usr/lib/systemd/user/", "644"],
-    ["gnome-extension/metadata.json", "usr/share/gnome-shell/extensions/waytool@mxshift.com/", "644"],
-    ["gnome-extension/extension.js", "usr/share/gnome-shell/extensions/waytool@mxshift.com/", "644"],
-    ["gnome-extension/service.js", "usr/share/gnome-shell/extensions/waytool@mxshift.com/", "644"],
-    ["kwin/waytool.js", "usr/share/waytool/kwin/", "644"],
-    ["autostart/waytool-tray.desktop", "etc/xdg/autostart/", "644"],
-    ["README.md", "usr/share/doc/waytool/", "644"],
-]
-
-[package.metadata.generate-rpm]
-assets = [
-    { source = "target/release/waytool", dest = "/usr/bin/waytool", mode = "755" },
-    { source = "target/release/waytool.service", dest = "/usr/lib/systemd/user/waytool.service", mode = "644" },
-    { source = "gnome-extension/metadata.json", dest = "/usr/share/gnome-shell/extensions/waytool@mxshift.com/metadata.json", mode = "644" },
-    { source = "gnome-extension/extension.js", dest = "/usr/share/gnome-shell/extensions/waytool@mxshift.com/extension.js", mode = "644" },
-    { source = "gnome-extension/service.js", dest = "/usr/share/gnome-shell/extensions/waytool@mxshift.com/service.js", mode = "644" },
-    { source = "kwin/waytool.js", dest = "/usr/share/waytool/kwin/waytool.js", mode = "644" },
-    { source = "autostart/waytool-tray.desktop", dest = "/etc/xdg/autostart/waytool-tray.desktop", mode = "644", config = true },
-    { source = "README.md", dest = "/usr/share/doc/waytool/README.md", mode = "644", doc = true },
-    { source = "LICENSE", dest = "/usr/share/licenses/waytool/LICENSE", mode = "644", doc = true },
-]
-
-[package.metadata.generate-rpm.suggests]
-gnome-shell = "*"
+# Packaging (deb/rpm metadata) was removed for the fork: guisesh is a
+# private tool installed by hand (`cargo build --release`, symlink into
+# ~/.local/bin), and gnome-extension/install.sh installs the systemd
+# unit from the checkout. The upstream definitions live in waytool's
+# git history; see tasks/T02 decision 6 before adding any back.

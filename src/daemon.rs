@@ -1,7 +1,7 @@
-//! Daemon mode for waytool.
+//! Daemon mode for guisesh.
 //!
 //! Architecture:
-//! - `waytool daemon` sets up input and capture (a RemoteDesktop
+//! - `guisesh daemon` sets up input and capture (a RemoteDesktop
 //!   and ScreenCast portal session with libei input, or Wayland's
 //!   virtual input and capture protocols; see `backend`), finds the
 //!   desktop's window source (`windows`), then serves the D-Bus
@@ -16,7 +16,7 @@
 //! ask every time. One long-lived session asks once per daemon start.
 //!
 //! Lifecycle:
-//! - The user runs `waytool daemon` in a terminal or as a systemd
+//! - The user runs `guisesh daemon` in a terminal or as a systemd
 //!   user unit. Through the portals each start shows the consent dialog;
 //!   commands reuse the session until the daemon exits.
 //! - Through the portals, a display change that ends a shared monitor's
@@ -61,7 +61,7 @@ fn sd_notify(msg: &str) {
     };
     let sent = addr.and_then(|addr| UnixDatagram::unbound()?.send_to_addr(msg.as_bytes(), &addr));
     if let Err(e) = sent {
-        eprintln!("waytool: sd_notify({msg:?}) failed: {e}");
+        eprintln!("guisesh: sd_notify({msg:?}) failed: {e}");
     }
 }
 
@@ -188,7 +188,7 @@ fn spawn_session_watcher(backend: &Arc<Backend>, daemon: Arc<Daemon>) {
             return;
         }
         if backend.portal().is_some() && locks_soon().await {
-            eprintln!("waytool: {why} as the screen locked; re-establishing after unlock");
+            eprintln!("guisesh: {why} as the screen locked; re-establishing after unlock");
             *daemon.reestablishing.lock().unwrap() = Some(
                 "the screen locked, which ended the screen-sharing session; it's set up \
                  again after unlocking",
@@ -199,7 +199,7 @@ fn spawn_session_watcher(backend: &Arc<Backend>, daemon: Arc<Daemon>) {
             notify_reconsent(
                 &daemon.bus,
                 "Screen unlocked",
-                "Locking the screen ended waytool's screen sharing. Approve the dialog \
+                "Locking the screen ended guisesh's screen sharing. Approve the dialog \
                  to keep it working.",
             )
             .await;
@@ -211,7 +211,7 @@ fn spawn_session_watcher(backend: &Arc<Backend>, daemon: Arc<Daemon>) {
             .await;
             return;
         }
-        eprintln!("waytool: {why}; shutting down");
+        eprintln!("guisesh: {why}; shutting down");
         daemon.shutdown.notify_one();
     });
 }
@@ -276,9 +276,9 @@ async fn reestablish(daemon: &Arc<Daemon>, waiting: &'static str, old_ended: boo
     };
     *daemon.reestablishing.lock().unwrap() = None;
     match result {
-        Ok(()) => eprintln!("waytool: portal session re-established"),
+        Ok(()) => eprintln!("guisesh: portal session re-established"),
         Err(e) => {
-            eprintln!("waytool: re-establishing the session failed ({e:#}); shutting down");
+            eprintln!("guisesh: re-establishing the session failed ({e:#}); shutting down");
             daemon.shutdown.notify_one();
         }
     }
@@ -320,7 +320,7 @@ async fn notify_reconsent(bus: &zbus::Connection, summary: &str, body: &str) {
             Some("org.freedesktop.Notifications"),
             "Notify",
             &(
-                "waytool",
+                "guisesh",
                 0u32,
                 "preferences-desktop-remote-desktop-symbolic",
                 summary,
@@ -332,7 +332,7 @@ async fn notify_reconsent(bus: &zbus::Connection, summary: &str, body: &str) {
         )
         .await;
     if let Err(e) = sent {
-        eprintln!("waytool: couldn't post a notification: {e}");
+        eprintln!("guisesh: couldn't post a notification: {e}");
     }
 }
 
@@ -368,22 +368,22 @@ fn spawn_display_watcher(daemon: Arc<Daemon>) {
             match session_survives(&daemon).await {
                 Ok(true) => {
                     eprintln!(
-                        "waytool: display reconfigured, but the layout and every \
+                        "guisesh: display reconfigured, but the layout and every \
                          shared monitor's stream are unchanged; keeping the session"
                     );
                     continue;
                 }
                 Ok(false) => {}
-                Err(e) => eprintln!("waytool: couldn't check the session ({e:#})"),
+                Err(e) => eprintln!("guisesh: couldn't check the session ({e:#})"),
             }
             eprintln!(
-                "waytool: display reconfiguration detected; re-establishing \
+                "guisesh: display reconfiguration detected; re-establishing \
                  the portal session, which asks for screen-sharing consent again"
             );
             notify_reconsent(
                 &daemon.bus,
                 "Display changed",
-                "waytool is asking to share the screen again for the new monitor layout. \
+                "guisesh is asking to share the screen again for the new monitor layout. \
                  Approve the dialog to keep it working.",
             )
             .await;
@@ -491,7 +491,7 @@ impl SocketFile {
         if sock.exists() {
             if UnixStream::connect(sock).await.is_ok() {
                 return Err(anyhow!(
-                    "another waytool daemon is already running at {}",
+                    "another guisesh daemon is already running at {}",
                     sock.display()
                 ));
             }
@@ -580,7 +580,7 @@ pub async fn run_daemon() -> Result<()> {
     let outputs = crate::wayland::Wayland::connect()?;
     let backend = match crate::backend::choose(&bus, &outputs).await? {
         Choice::Portal => {
-            eprintln!("waytool: establishing portal session (consent prompt may appear)...");
+            eprintln!("guisesh: establishing portal session (consent prompt may appear)...");
             sd_notify("STATUS=Waiting for screen-sharing consent");
             tokio::select! {
                 portal = Portal::establish(&bus, &outputs) => Backend::Portal(portal?),
@@ -590,18 +590,18 @@ pub async fn run_daemon() -> Result<()> {
             }
         }
         Choice::Native => {
-            eprintln!("waytool: using Wayland protocols for input and capture");
+            eprintln!("guisesh: using Wayland protocols for input and capture");
             Backend::Native(Box::new(Native::start(outputs.clone())?))
         }
     };
     let backend = Arc::new(backend);
     eprintln!(
-        "waytool: session ready, {} stream(s)",
+        "guisesh: session ready, {} stream(s)",
         backend.streams().len()
     );
 
     let windows = Windows::detect(&bus, &outputs).await;
-    eprintln!("waytool: windows from {}", windows.describe());
+    eprintln!("guisesh: windows from {}", windows.describe());
     let daemon = Arc::new(Daemon {
         backend: std::sync::Mutex::new(backend.clone()),
         input: Mutex::new(()),
@@ -621,7 +621,7 @@ pub async fn run_daemon() -> Result<()> {
     spawn_display_watcher(daemon.clone());
 
     let connections = Arc::new(Semaphore::new(MAX_CONNECTIONS));
-    eprintln!("waytool: listening on {}", sock.display());
+    eprintln!("guisesh: listening on {}", sock.display());
     sd_notify("READY=1\nSTATUS=Running");
 
     loop {
@@ -633,14 +633,14 @@ pub async fn run_daemon() -> Result<()> {
                     // accepted: nothing to do with the session, so carry
                     // on after a pause rather than spin.
                     Err(e) => {
-                        eprintln!("waytool: accept failed: {e}");
+                        eprintln!("guisesh: accept failed: {e}");
                         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
                         continue;
                     }
                 };
                 let Ok(permit) = connections.clone().try_acquire_owned() else {
                     eprintln!(
-                        "waytool: refusing a connection: {MAX_CONNECTIONS} already open"
+                        "guisesh: refusing a connection: {MAX_CONNECTIONS} already open"
                     );
                     continue;
                 };
@@ -649,10 +649,10 @@ pub async fn run_daemon() -> Result<()> {
                     if let Err(e) = accept_client(stream, daemon, permit).await {
                         if gave_up_waiting(&e) {
                             eprintln!(
-                                "waytool: a client gave up before the daemon was ready"
+                                "guisesh: a client gave up before the daemon was ready"
                             );
                         } else {
-                            eprintln!("waytool: client error: {e:#}");
+                            eprintln!("guisesh: client error: {e:#}");
                         }
                     }
                 });
@@ -671,7 +671,7 @@ pub async fn run_daemon() -> Result<()> {
 /// Session.Close), so screen sharing ends now rather than whenever the
 /// portal notices the daemon has left the bus.
 async fn shutdown(daemon: &Daemon) {
-    eprintln!("waytool: shutting down");
+    eprintln!("guisesh: shutting down");
     sd_notify("STOPPING=1");
     daemon.stopping.store(true, Ordering::SeqCst);
     daemon.backend().close().await;
@@ -679,7 +679,7 @@ async fn shutdown(daemon: &Daemon) {
 
 fn keysym(name: &str) -> Result<u32> {
     crate::keys::keysym_from_name(name)
-        .ok_or_else(|| anyhow!("unknown key name {name:?} (see `waytool key --help`)"))
+        .ok_or_else(|| anyhow!("unknown key name {name:?} (see `guisesh key --help`)"))
 }
 
 /// Longest `delay`/`hold` a type request may ask for, in milliseconds.
@@ -945,7 +945,7 @@ impl Service {
             .filter(|p| !p.is_empty())
             .map(|p| {
                 crate::keys::keysym_from_name(p).ok_or_else(|| {
-                    anyhow!("unknown key name {p:?} in the chord (see `waytool key --help`)")
+                    anyhow!("unknown key name {p:?} in the chord (see `guisesh key --help`)")
                 })
             })
             .collect::<Result<_>>()?;
@@ -1321,7 +1321,7 @@ pub(crate) fn memfd_with(data: &[u8]) -> Result<OwnedFd> {
     use std::io::Write;
     // SAFETY: memfd_create takes a NUL-terminated name and flags, and
     // returns a new fd we immediately take ownership of.
-    let raw = unsafe { libc::memfd_create(c"waytool".as_ptr(), libc::MFD_CLOEXEC) };
+    let raw = unsafe { libc::memfd_create(c"guisesh".as_ptr(), libc::MFD_CLOEXEC) };
     if raw < 0 {
         return Err(anyhow!("memfd_create: {}", std::io::Error::last_os_error()));
     }

@@ -1,0 +1,25 @@
+# Every instruction at least once, plus lexer edge cases: indented comment,
+# mid-line '#' colors, mixed-case keywords and directions, negative coords,
+# quoted strings with escapes, held-key balance.
+   # an indented full-line comment
+TARGET id="42"
+FOCUS
+MOVE -10 20
+RESIZE 1280 720
+CLICK 100 100
+RIGHTCLICK 100 100
+DOUBLECLICK 50 60
+DRAG 10 20 TO 300 400
+SCROLL down 3 AT 200 200
+SCROLL Up 1 AT 200 200
+KEY ctrl+shift+s
+KEYDOWN Shift
+KEY a
+KEYUP Shift
+TYPE "say \"hi\"\nnext line"
+WAIT 2s
+WAIT 0ms
+SCREENSHOT "step-01.png"
+ASSERT_PIXEL 0 0 #000000
+ASSERT_PIXEL 1 1 #ffffff tolerance 10
+WAIT_PIXEL 5 5 #AaBbCc TIMEOUT 250ms

@@ -83,7 +83,7 @@ impl WlrInput {
         let base = match base.filter(|b| !crate::keymap::is_extended(b)) {
             Some(base) => base,
             None => {
-                eprintln!("waytool: the seat has no keyboard layout; using the default one");
+                eprintln!("guisesh: the seat has no keyboard layout; using the default one");
                 crate::keymap::default_keymap()?
             }
         };
@@ -213,7 +213,7 @@ impl WlrInput {
             .monitors()
             .into_iter()
             .nth(index as usize)
-            .ok_or_else(|| anyhow!("no monitor {index}; `waytool monitors` lists them"))?;
+            .ok_or_else(|| anyhow!("no monitor {index}; `guisesh monitors` lists them"))?;
         let (w, h) = physical_size(&monitor);
         if !(0.0..w as f64).contains(&x) || !(0.0..h as f64).contains(&y) {
             return Err(anyhow!(

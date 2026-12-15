@@ -67,7 +67,7 @@ pub(crate) fn pipewire_capture_frames(fd: OwnedFd, node_ids: &[u32]) -> Result<V
     for idx in 0..node_ids.len() {
         let stream = pw::stream::StreamBox::new(
             &core,
-            &format!("waytool-screenshot-{idx}"),
+            &format!("guisesh-screenshot-{idx}"),
             pw::properties::properties! {
                 *pw::keys::MEDIA_TYPE => "Video",
                 *pw::keys::MEDIA_CATEGORY => "Capture",
@@ -91,7 +91,7 @@ pub(crate) fn pipewire_capture_frames(fd: OwnedFd, node_ids: &[u32]) -> Result<V
         let listener = stream
             .add_local_listener_with_user_data(())
             .state_changed(move |_, _, old, new| {
-                eprintln!("waytool: pw stream[{idx}] {:?} -> {:?}", old, new);
+                eprintln!("guisesh: pw stream[{idx}] {:?} -> {:?}", old, new);
                 // An error, or a stream dropped after connecting (its
                 // node went away), won't deliver a frame: stop waiting.
                 let why = match (&old, &new) {
@@ -131,7 +131,7 @@ pub(crate) fn pipewire_capture_frames(fd: OwnedFd, node_ids: &[u32]) -> Result<V
                     return;
                 }
                 eprintln!(
-                    "waytool: pw stream[{idx}] format {:?} {}x{}",
+                    "guisesh: pw stream[{idx}] format {:?} {}x{}",
                     info.format(),
                     info.size().width,
                     info.size().height,
@@ -167,7 +167,7 @@ pub(crate) fn pipewire_capture_frames(fd: OwnedFd, node_ids: &[u32]) -> Result<V
                 // its format describes is skipped rather than sliced.
                 let Some(rgba) = convert_to_rgba(data, offset, w, h, stride, pix) else {
                     eprintln!(
-                        "waytool: pw stream[{idx}] skipping a {pix:?} {w}x{h} buffer \
+                        "guisesh: pw stream[{idx}] skipping a {pix:?} {w}x{h} buffer \
                          that doesn't fit (offset {offset}, stride {stride}, {} bytes)",
                         data.len()
                     );

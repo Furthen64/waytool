@@ -244,7 +244,7 @@ impl ShmBuffer {
             i32::try_from(len).map_err(|_| anyhow!("a {}x{} frame is too big", size.0, size.1))?;
         // SAFETY: memfd_create takes a NUL-terminated name and flags, and
         // returns a new fd we immediately take ownership of.
-        let raw = unsafe { libc::memfd_create(c"waytool".as_ptr(), libc::MFD_CLOEXEC) };
+        let raw = unsafe { libc::memfd_create(c"guisesh".as_ptr(), libc::MFD_CLOEXEC) };
         if raw < 0 {
             return Err(anyhow!("memfd_create: {}", std::io::Error::last_os_error()));
         }

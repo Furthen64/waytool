@@ -5,7 +5,7 @@
 # niri's IPC. Pointer positions aren't checked: nested niri's output is
 # flipped (winit), and niri maps virtual-pointer positions through it.
 #
-# Needs sway, niri, foot, dbus-run-session and waytool on PATH;
+# Needs sway, niri, foot, dbus-run-session and guisesh on PATH;
 # run it like sway.sh, with niri installed as well.
 
 set -eu
@@ -48,27 +48,27 @@ foot -e sh -c "stty -icanon -echo; cat > $work/typed.txt" > "$work/foot.log" 2>&
 sleep 1
 # No NIRI_SOCKET or SWAYSOCK: the daemon has to find niri's socket by
 # the compositor it's connected to, past the outer sway's.
-env -u NIRI_SOCKET -u SWAYSOCK dbus-run-session -- waytool daemon > "$work/daemon.log" 2>&1 &
+env -u NIRI_SOCKET -u SWAYSOCK dbus-run-session -- guisesh daemon > "$work/daemon.log" 2>&1 &
 for _ in $(seq 100); do
-    waytool ping > /dev/null 2>&1 && break
+    guisesh ping > /dev/null 2>&1 && break
     sleep 0.1
 done
-waytool ping > /dev/null || fail "the daemon didn't start"
+guisesh ping > /dev/null || fail "the daemon didn't start"
 grep -q "windows from niri" "$work/daemon.log" || fail "the daemon didn't pick niri's IPC"
 
 echo "typing"
 text='Hello, niri! café € 😀 Привет <>'
-waytool type "$text"
+guisesh type "$text"
 sleep 0.5
 [ "$(cat "$work/typed.txt")" = "$text" ] || fail "typed [$(cat "$work/typed.txt")], expected [$text]"
 
 echo "screenshot"
-(cd "$work" && waytool screenshot shot.png > /dev/null)
+(cd "$work" && guisesh screenshot shot.png > /dev/null)
 [ -s "$work/shot.png" ] || fail "no screenshot"
 
 echo "windows"
-waytool windows | grep -q "^app_id.foot$" || fail "windows doesn't list foot"
-waytool type-in foot " typed-in"
+guisesh windows | grep -q "^app_id.foot$" || fail "windows doesn't list foot"
+guisesh type-in foot " typed-in"
 sleep 0.5
 case "$(cat "$work/typed.txt")" in
 *" typed-in") ;;

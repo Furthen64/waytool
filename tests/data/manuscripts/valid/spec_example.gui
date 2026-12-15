@@ -1,0 +1,15 @@
+# Navigate a file manager — the illustrative manuscript from spec §5,
+# with coordinates that at least look plausible. Validity is syntax-only;
+# playback would need real geometry (T04).
+TARGET app="org.gnome.Nautilus"
+FOCUS
+KEY Ctrl+L
+TYPE "/home/fat64/github"
+KEY Return
+WAIT 500ms
+SCREENSHOT "repositories.png"
+CLICK 240 180
+DOUBLECLICK 380 210
+WAIT 200ms
+ASSERT_PIXEL 100 200 #FFFFFF TOLERANCE 5
+SCREENSHOT "result.png"

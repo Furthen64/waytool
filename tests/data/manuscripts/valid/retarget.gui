@@ -1,0 +1,7 @@
+# Re-targeting mid-manuscript is explicit, so it is allowed (§4 forbids
+# *silent* instance switches, not new TARGET directives).
+TARGET id="1"
+FOCUS
+TARGET app="org.gnome.Nautilus"
+FOCUS
+KEY Return

@@ -289,7 +289,7 @@ impl Eis {
             ("keyboard", &st.keyboard),
         ] {
             if slot.is_none() {
-                eprintln!("waytool: libei: the compositor offered no {name} device");
+                eprintln!("guisesh: libei: the compositor offered no {name} device");
             }
         }
         drop(st);
@@ -600,7 +600,7 @@ fn run_events(
         .context("libei socket")
         .and_then(|context| {
             context
-                .handshake_blocking("waytool", ei::handshake::ContextType::Sender)
+                .handshake_blocking("guisesh", ei::handshake::ContextType::Sender)
                 .map_err(|e| anyhow!("libei handshake: {e}"))
         });
     let (connection, events) = match handshake {
@@ -662,11 +662,11 @@ fn handle_event(st: &mut State, event: EiEvent) {
                 st.layouts = match device.keymap().map(load_keymap) {
                     Some(Ok(layouts)) => layouts,
                     Some(Err(e)) => {
-                        eprintln!("waytool: libei keymap: {e:#}");
+                        eprintln!("guisesh: libei keymap: {e:#}");
                         Vec::new()
                     }
                     None => {
-                        eprintln!("waytool: libei keyboard came without a keymap");
+                        eprintln!("guisesh: libei keyboard came without a keymap");
                         Vec::new()
                     }
                 };

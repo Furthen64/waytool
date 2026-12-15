@@ -9,7 +9,7 @@
 //! (busctl and gdbus expect a bus and don't):
 //!
 //! ```text
-//! dbus-send --peer=unix:path=$XDG_RUNTIME_DIR/waytool.sock --print-reply \
+//! dbus-send --peer=unix:path=$XDG_RUNTIME_DIR/guisesh.sock --print-reply \
 //!     /com/mxshift/Waytool/Daemon org.freedesktop.DBus.Introspectable.Introspect
 //! ```
 //!
@@ -32,6 +32,9 @@ pub const OBJECT_PATH: &str = "/com/mxshift/Waytool/Daemon";
 /// Where the daemon listens: XDG_RUNTIME_DIR, which is private to the
 /// user (0700) and cleaned on logout. Every desktop session sets it, and
 /// the daemon can't run outside one anyway, so there is no fallback.
+///
+/// The file is `guisesh.sock`, not upstream's `guisesh.sock` (tasks/T02):
+/// a guisesh session must not collide with an installed system guisesh.
 pub fn socket_path() -> Result<PathBuf> {
     let rt = std::env::var_os("XDG_RUNTIME_DIR").ok_or_else(|| {
         anyhow!(
@@ -39,7 +42,7 @@ pub fn socket_path() -> Result<PathBuf> {
              it to /run/user/$(id -u)"
         )
     })?;
-    Ok(PathBuf::from(rt).join("waytool.sock"))
+    Ok(PathBuf::from(rt).join("guisesh.sock"))
 }
 
 /// Errors the daemon returns. `Failed` carries a human-readable
@@ -230,7 +233,7 @@ pub async fn connect() -> Result<DaemonProxy<'static>> {
     let sock = socket_path()?;
     let stream = UnixStream::connect(&sock).await.with_context(|| {
         format!(
-            "connecting to {} — is `waytool daemon` running?",
+            "connecting to {} — is `guisesh daemon` running?",
             sock.display()
         )
     })?;

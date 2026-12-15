@@ -158,7 +158,7 @@ impl Portal {
         let s = self
             .streams
             .get(stream as usize)
-            .ok_or_else(|| anyhow!("no stream {stream}; `waytool streams` lists them"))?;
+            .ok_or_else(|| anyhow!("no stream {stream}; `guisesh streams` lists them"))?;
         let rect = s.position.zip(s.size);
         let mut region = self
             .eis
@@ -280,7 +280,7 @@ async fn start_session(
     }
     for (i, st) in streams.iter().enumerate() {
         eprintln!(
-            "waytool: stream[{}] node={} pos={:?} size={:?}",
+            "guisesh: stream[{}] node={} pos={:?} size={:?}",
             i, st.node_id, st.position, st.size
         );
     }

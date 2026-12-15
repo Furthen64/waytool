@@ -1,5 +1,5 @@
-// Tracks and controls the waytool daemon's systemd user unit
-// (waytool.service, installed by install.sh) over the systemd
+// Tracks and controls the guisesh daemon's systemd user unit
+// (guisesh.service, installed by install.sh) over the systemd
 // user manager's D-Bus API.  Only Gio/GLib/GObject — no gnome-shell
 // imports — so it can be exercised from plain `gjs -m`.
 //
@@ -16,7 +16,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import GObject from 'gi://GObject';
 
-export const UNIT = 'waytool.service';
+export const UNIT = 'guisesh.service';
 
 const SYSTEMD = 'org.freedesktop.systemd1';
 const MANAGER_PATH = '/org/freedesktop/systemd1';
@@ -141,7 +141,7 @@ export const AgentService = GObject.registerClass({
 
     _fail(what, e) {
         if (e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) return;
-        console.warn(`waytool: ${what} of ${this._unit} failed: ${e.message}`);
+        console.warn(`guisesh: ${what} of ${this._unit} failed: ${e.message}`);
         this._setState('missing');
     }
 

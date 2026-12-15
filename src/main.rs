@@ -1,4 +1,4 @@
-//! waytool: command-line keyboard and pointer input, screenshots
+//! guisesh: command-line keyboard and pointer input, screenshots
 //! and window control on Wayland: through the freedesktop RemoteDesktop
 //! and ScreenCast portals where the desktop offers them, else Wayland's
 //! virtual input and capture protocols (see `backend`), with window
@@ -6,10 +6,10 @@
 //!
 //! Architecture: one persistent daemon owns the session; every other
 //! subcommand (`key`, `type`, `click`, `screenshot`, ...) is a thin
-//! client that connects to `$XDG_RUNTIME_DIR/waytool.sock` and
+//! client that connects to `$XDG_RUNTIME_DIR/guisesh.sock` and
 //! makes one D-Bus call (see `protocol`).
 //!
-//! Run `waytool daemon` (in a terminal or as a systemd user unit).
+//! Run `guisesh daemon` (in a terminal or as a systemd user unit).
 //! Through the portals each start shows the screen-sharing consent
 //! dialog — accept it. Commands reuse that session until the daemon
 //! exits.
@@ -24,11 +24,16 @@ mod daemon;
 mod display;
 mod eis;
 mod extension;
+mod hud;
+mod journal;
 mod keymap;
 mod keys;
 mod kwin;
+mod manuscript;
+mod playback;
 mod portal;
 mod protocol;
+mod session;
 mod tray;
 mod wayland;
 mod windows;
@@ -51,13 +56,14 @@ use clap::{Parser, Subcommand};
                   screen capture protocols, which ask nothing.\n\
                   \n\
                   [windows]  Needs the desktop's window information: the waytool \
-                  gnome-shell extension on GNOME, the KWin script (installed with the packages) \
+                  gnome-shell extension on GNOME, the KWin script (kwin/waytool.js in the checkout) \
                   on KDE Plasma, or the compositor's IPC on sway, niri and Hyprland; elsewhere \
                   wlr-foreign-toplevel-management gives windows without positions. Without one \
                   these commands fail with an error saying so.\n\
                   \n\
-                  Every command except `daemon` talks to the running daemon, so start it first \
-                  with `waytool daemon`. Commands then return almost at once."
+                  Every command except `daemon`, `tray` and `validate` talks to the running \
+                  daemon, so start it first with `guisesh daemon`. Commands then return almost \
+                  at once."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -81,7 +87,7 @@ enum Cmd {
     /// For desktops without the GNOME extension's Quick Settings toggle:
     /// a StatusNotifierItem, shown by KDE Plasma's system tray, COSMIC's
     /// panel, and bars like waybar. Clicking it starts or stops the
-    /// daemon's systemd user unit (waytool.service); its tooltip says
+    /// daemon's systemd user unit (guisesh.service); its tooltip says
     /// which state the daemon is in. The packages start it at login.
     Tray,
 
@@ -414,6 +420,24 @@ enum Cmd {
         #[arg(long)]
         role: Option<String>,
     },
+
+    /* ----- guisesh manuscripts (see tasks/T08) ----- */
+    /// Parse and validate a manuscript file without injecting anything.
+    ///
+    /// Checks the whole file statically — syntax, argument shapes, key names,
+    /// coordinate bounds, output-path confinement, held-key balance — and
+    /// reports every problem with its line number. Nothing reaches the
+    /// desktop unless validation passes. Exits 2 when the manuscript is
+    /// invalid, 0 when it is clean. This is the only command that never
+    /// talks to the daemon.
+    Validate {
+        /// Manuscript file to check.
+        file: PathBuf,
+
+        /// Print the result as JSON instead of human-readable lines.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -422,7 +446,68 @@ async fn main() -> Result<()> {
     match cli.cmd {
         Cmd::Daemon => daemon::run_daemon().await,
         Cmd::Tray => tray::run_tray().await,
+        Cmd::Validate { file, json } => validate_manuscript(file, json),
         cmd => call(cmd).await,
+    }
+}
+
+/// `validate`: parse and statically check a manuscript (guisesh, spec §5).
+/// Pure local work — no daemon connection, nothing injected. Exit statuses
+/// per tasks/T03: 2 for an invalid manuscript, 1 (via anyhow) for an
+/// unreadable file.
+fn validate_manuscript(file: PathBuf, json: bool) -> Result<()> {
+    let text =
+        std::fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
+    match manuscript::validate(&text) {
+        Ok(m) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "ok": true,
+                        "file": file.display().to_string(),
+                        "actions": m.actions.len(),
+                        "diagnostics": [],
+                    })
+                );
+            } else {
+                let mut counts: Vec<_> = m.action_counts().into_iter().collect();
+                // Deterministic output: most first, then alphabetically.
+                counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+                let detail = counts
+                    .iter()
+                    .map(|(k, v)| format!("{v} {k}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                print!("{}: valid — {} action(s)", file.display(), m.actions.len());
+                if !detail.is_empty() && !m.actions.is_empty() {
+                    print!(" ({detail})");
+                }
+                println!();
+            }
+            Ok(())
+        }
+        Err(diags) => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "ok": false,
+                        "file": file.display().to_string(),
+                        "diagnostics": diags.iter().map(|d| serde_json::json!({
+                            "line": d.line,
+                            "message": d.message,
+                        })).collect::<Vec<_>>(),
+                    })
+                );
+            } else {
+                eprintln!("{}: {} problem(s):", file.display(), diags.len());
+                for d in &diags {
+                    eprintln!("  {d}");
+                }
+            }
+            std::process::exit(2);
+        }
     }
 }
 
@@ -594,7 +679,7 @@ async fn call(cmd: Cmd) -> Result<()> {
                 println!("... walk truncated — matches beyond the budget were not seen");
             }
         }
-        Cmd::Daemon | Cmd::Tray => unreachable!("not a client command"),
+        Cmd::Daemon | Cmd::Tray | Cmd::Validate { .. } => unreachable!("not a daemon call"),
     }
     Ok(())
 }

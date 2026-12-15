@@ -118,7 +118,7 @@ jobs:
       - run: cargo test --release --locked
       - name: Check the glibc baseline
         run: |
-          max=$(objdump -T target/release/waytool \
+          max=$(objdump -T target/release/guisesh \
             | grep -o 'GLIBC_[0-9.]*' | sed 's/^GLIBC_//' | sort -uV | tail -1)
           echo "highest glibc symbol version: $max"
           if [ "$(printf '%s\n' "$max" 2.34 | sort -V | tail -1)" != 2.34 ]; then
@@ -128,9 +128,9 @@ jobs:
       - name: Make the tarball
         run: |
           version=$(cargo pkgid | sed 's/.*[#@]//')
-          name=waytool-$version-${{ matrix.arch }}-linux
+          name=guisesh-$version-${{ matrix.arch }}-linux
           mkdir -p dist "$name"
-          cp target/release/waytool LICENSE README.md "$name/"
+          cp target/release/guisesh LICENSE README.md "$name/"
           tar -czf "dist/$name.tar.gz" "$name"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -160,7 +160,7 @@ jobs:
           name: binary-x86_64
           path: dist
       - name: Install the binary
-        run: tar -xzf dist/*.tar.gz --strip-components=1 -C /usr/local/bin --wildcards '*/waytool'
+        run: tar -xzf dist/*.tar.gz --strip-components=1 -C /usr/local/bin --wildcards '*/guisesh'
       - run: tests/integration/sway.sh
 
   # The same on niri, nested in headless sway (tests/integration/niri.sh).
@@ -183,7 +183,7 @@ jobs:
           name: binary-x86_64
           path: dist
       - name: Install the binary
-        run: tar -xzf dist/*.tar.gz --strip-components=1 -C /usr/local/bin --wildcards '*/waytool'
+        run: tar -xzf dist/*.tar.gz --strip-components=1 -C /usr/local/bin --wildcards '*/guisesh'
       - run: tests/integration/niri.sh
 
   # The same on labwc, nested in headless sway, with windows through
@@ -207,93 +207,18 @@ jobs:
           name: binary-x86_64
           path: dist
       - name: Install the binary
-        run: tar -xzf dist/*.tar.gz --strip-components=1 -C /usr/local/bin --wildcards '*/waytool'
+        run: tar -xzf dist/*.tar.gz --strip-components=1 -C /usr/local/bin --wildcards '*/guisesh'
       - run: tests/integration/labwc.sh
 
-  deb:
-    name: deb (${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: amd64, runner: ubuntu-24.04 }
-          - { arch: arm64, runner: ubuntu-24.04-arm }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    container: ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac
-    steps:
-      - name: Install build dependencies
-        env:
-          DEBIAN_FRONTEND: noninteractive
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            ca-certificates curl git build-essential pkg-config clang libpipewire-0.3-dev libxkbcommon-dev dpkg-dev
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: stable
-      - uses: taiki-e/install-action@a4d3f3f761dcd95cce1b72cb61cb6d1963438177 # v2.87.30
-        with:
-          tool: cargo-deb@3.8.0
-      - run: cargo build --release --locked
-      - name: Build the package
-        run: |
-          systemd/make-unit.sh /usr/bin/waytool > target/release/waytool.service
-          cargo deb --no-build
-      - name: Install and run it
-        run: |
-          apt-get install -y ./target/debian/*.deb
-          waytool --help >/dev/null
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: deb-${{ matrix.arch }}
-          path: target/debian/*.deb
-
-  rpm:
-    name: rpm (${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: x86_64, runner: ubuntu-24.04 }
-          - { arch: aarch64, runner: ubuntu-24.04-arm }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
-    container: fedora:44@sha256:43b29f65a41eb9c35e1cd5323e3bdf3b655c2357a9f4f1ff2f9c2798e5045d80
-    steps:
-      - name: Install build dependencies
-        run: dnf install -y git gcc clang pipewire-devel libxkbcommon-devel rpm-build tar gzip
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: stable
-      - uses: taiki-e/install-action@a4d3f3f761dcd95cce1b72cb61cb6d1963438177 # v2.87.30
-        with:
-          tool: cargo-generate-rpm@0.21.0
-      - run: cargo build --release --locked
-      - name: Build the package
-        run: |
-          systemd/make-unit.sh /usr/bin/waytool > target/release/waytool.service
-          cargo generate-rpm -s "release = \"1$(rpm -E %dist)\""
-      - name: Install and run it
-        run: |
-          dnf install -y ./target/generate-rpm/*.rpm
-          waytool --help >/dev/null
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rpm-${{ matrix.arch }}
-          path: target/generate-rpm/*.rpm
+  # The deb/rpm packaging jobs were removed for the fork: guisesh is a
+  # private tool installed by hand (tasks/T02 decision 6), and upstream's
+  # package definitions live in waytool's git history.
 
   # On a v* tag, collect everything into a draft release to review and
   # publish by hand.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [lint, binary, deb, rpm]
+    needs: [lint, binary]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:

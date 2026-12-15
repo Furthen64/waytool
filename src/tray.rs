@@ -1,4 +1,4 @@
-//! `waytool tray`: a system-tray icon that switches the daemon's systemd
+//! `guisesh tray`: a system-tray icon that switches the daemon's systemd
 //! user unit on and off, for desktops without the GNOME extension's
 //! Quick Settings toggle. It's a StatusNotifierItem (the freedesktop
 //! tray protocol KDE's system tray is built on, which COSMIC's panel and
@@ -16,7 +16,7 @@ use futures_util::StreamExt;
 use zbus::OwnedObjectPath;
 use zbus::object_server::SignalEmitter;
 
-const UNIT: &str = "waytool.service";
+const UNIT: &str = "guisesh.service";
 const ITEM_PATH: &str = "/StatusNotifierItem";
 const WATCHER: &str = "org.kde.StatusNotifierWatcher";
 const SYSTEMD: &str = "org.freedesktop.systemd1";
@@ -77,12 +77,12 @@ impl Item {
 
     #[zbus(property)]
     fn id(&self) -> &str {
-        "waytool"
+        "guisesh"
     }
 
     #[zbus(property)]
     fn title(&self) -> &str {
-        "waytool"
+        "guisesh"
     }
 
     /// Always in view (hosts tuck passive items away, and a toggle you
@@ -122,8 +122,8 @@ impl Item {
         (
             ICON.into(),
             Vec::new(),
-            "waytool".into(),
-            format!("The waytool daemon is {}.", state.describe()),
+            "guisesh".into(),
+            format!("The guisesh daemon is {}.", state.describe()),
         )
     }
 
@@ -256,7 +256,7 @@ async fn register(bus: &zbus::Connection, name: &str) {
         )
         .await;
     if let Err(e) = result {
-        eprintln!("waytool tray: no system tray to show in yet ({e})");
+        eprintln!("guisesh tray: no system tray to show in yet ({e})");
     }
 }
 
@@ -271,7 +271,7 @@ async fn unit_path(systemd: &zbus::Connection) -> Result<OwnedObjectPath> {
             &(UNIT,),
         )
         .await
-        .context("ask the systemd user instance for waytool.service")?
+        .context("ask the systemd user instance for guisesh.service")?
         .body()
         .deserialize()?)
 }

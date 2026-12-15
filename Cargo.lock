@@ -706,6 +706,31 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
+name = "guisesh"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ashpd",
+ "clap",
+ "cosmic-protocols",
+ "enumflags2",
+ "futures-util",
+ "image",
+ "libc",
+ "pipewire",
+ "reis",
+ "serde",
+ "serde_json",
+ "tokio",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-protocols-misc",
+ "wayland-protocols-wlr",
+ "xkbcommon",
+ "zbus 6.0.0",
+]
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2096,31 +2121,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be"
 dependencies = [
  "pkg-config",
-]
-
-[[package]]
-name = "waytool"
-version = "1.0.1"
-dependencies = [
- "anyhow",
- "ashpd",
- "clap",
- "cosmic-protocols",
- "enumflags2",
- "futures-util",
- "image",
- "libc",
- "pipewire",
- "reis",
- "serde",
- "serde_json",
- "tokio",
- "wayland-client",
- "wayland-protocols",
- "wayland-protocols-misc",
- "wayland-protocols-wlr",
- "xkbcommon",
- "zbus 6.0.0",
 ]
 
 [[package]]

@@ -52,10 +52,11 @@ impl Stream {
     }
 }
 
-/// Which backend to use: `WAYTOOL_BACKEND` (`portal` or
-/// `wayland`); else the Wayland protocols when the compositor offers all
-/// the backend needs; else the portal if the desktop's RemoteDesktop
-/// portal offers libei.
+/// Which backend to use: `GUISESH_BACKEND` (`portal` or `wayland`),
+/// falling back to upstream's `WAYTOOL_BACKEND` so existing scripts and
+/// docs keep working during development (tasks/T02); else the Wayland
+/// protocols when the compositor offers all the backend needs; else the
+/// portal if the desktop's RemoteDesktop portal offers libei.
 ///
 /// The compositor is asked first because it's the one thing that can't
 /// be wrong about itself: the portal service picks its backends from
@@ -67,15 +68,23 @@ impl Stream {
 /// portal of their own anyway; GNOME and KDE don't offer it, and COSMIC
 /// lacks a virtual pointer.
 pub(crate) async fn choose(bus: &zbus::Connection, wayland: &Wayland) -> Result<Choice> {
-    match std::env::var("WAYTOOL_BACKEND").as_deref() {
-        Ok("portal") => return Ok(Choice::Portal),
-        Ok("wayland") => return Ok(Choice::Native),
-        Ok(other) => {
-            return Err(anyhow!(
-                "WAYTOOL_BACKEND is {other:?}; it can be \"portal\" or \"wayland\""
-            ));
-        }
-        Err(_) => {}
+    // GUISESH_BACKEND wins; WAYTOOL_BACKEND is the upstream fallback.
+    let requested = match (
+        std::env::var("GUISESH_BACKEND"),
+        std::env::var("WAYTOOL_BACKEND"),
+    ) {
+        (Ok(v), _) => Some((v, "GUISESH_BACKEND")),
+        (_, Ok(v)) => Some((v, "WAYTOOL_BACKEND")),
+        _ => None,
+    };
+    if let Some((other, var)) = requested {
+        return match other.as_str() {
+            "portal" => Ok(Choice::Portal),
+            "wayland" => Ok(Choice::Native),
+            _ => Err(anyhow!(
+                "{var} is {other:?}; it can be \"portal\" or \"wayland\""
+            )),
+        };
     }
     if native_complete(wayland) {
         return Ok(Choice::Native);
@@ -85,13 +94,13 @@ pub(crate) async fn choose(bus: &zbus::Connection, wayland: &Wayland) -> Result<
         Ok(v) if v >= 2 => Ok(Choice::Portal),
         Ok(v) => {
             eprintln!(
-                "waytool: the RemoteDesktop portal is version {v}, without libei; \
+                "guisesh: the RemoteDesktop portal is version {v}, without libei; \
                  using Wayland protocols"
             );
             Ok(Choice::Native)
         }
         Err(e) => {
-            eprintln!("waytool: no RemoteDesktop portal ({e:#}); using Wayland protocols");
+            eprintln!("guisesh: no RemoteDesktop portal ({e:#}); using Wayland protocols");
             Ok(Choice::Native)
         }
     }
@@ -293,7 +302,7 @@ impl Backend {
                     Ok(closed) => closed,
                     Err(e) => {
                         eprintln!(
-                            "waytool: could not watch session Closed signal ({e:#}); \
+                            "guisesh: could not watch session Closed signal ({e:#}); \
                              daemon will not auto-exit when capture stops"
                         );
                         p.input_lost().await;
@@ -332,7 +341,7 @@ impl Backend {
         if let Backend::Portal(p) = self
             && let Err(e) = p.session.close().await
         {
-            eprintln!("waytool: closing portal session failed: {e:#}");
+            eprintln!("guisesh: closing portal session failed: {e:#}");
         }
     }
 }

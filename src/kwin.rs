@@ -99,7 +99,7 @@ impl Kwin {
             .context("serve the KWin script's object")?;
         bus.request_name_with_flags(NAME, zbus::fdo::RequestNameFlags::DO_NOT_QUEUE)
             .await
-            .with_context(|| format!("own {NAME} (is another waytool daemon running?)"))?;
+            .with_context(|| format!("own {NAME} (is another guisesh daemon running?)"))?;
         Ok(Kwin {
             bus: bus.clone(),
             script,

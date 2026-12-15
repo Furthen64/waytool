@@ -1,7 +1,7 @@
 // waytool gnome-shell extension.
 //
 // Hosts a D-Bus interface (com.mxshift.Waytool) inside gnome-shell
-// so the waytool daemon can enumerate windows, focus them, and
+// so the guisesh daemon can enumerate windows, focus them, and
 // type text the keyboard layout lacks.  GNOME's own org.gnome.Shell.Introspect API
 // does the same thing but gates access by hardcoded caller allowlist
 // (orca + a few others); regular apps see AccessDenied.  An extension
@@ -14,8 +14,8 @@
 // our own that any client could claim first and answer in our place.
 //
 // Window titles and focus control are exactly what GNOME restricts, so
-// this answers only the waytool daemon: the caller has to be a
-// process running a binary named `waytool`, outside any Flatpak
+// this answers only the guisesh/waytool daemon: the caller has to be a
+// process running one of those binary names, outside any Flatpak
 // sandbox.  That keeps sandboxed apps with session-bus access out; it
 // is not a boundary against unsandboxed code running as you, which can
 // rename a binary, or edit this extension, just as well.  Note that
@@ -74,7 +74,7 @@
 //
 //   Adds a "Waytool" toggle to the top-right Quick Settings menu
 //   that starts/stops the daemon's systemd user unit
-//   (waytool.service, see service.js).  Its subtitle tracks the
+//   (guisesh.service, see service.js).  Its subtitle tracks the
 //   unit: On / Waiting for consent / Stopping / Off / Failed / Not
 //   installed.
 
@@ -91,7 +91,11 @@ import {AgentService} from './service.js';
 Gio._promisify(Gio.DBusConnection.prototype, 'call_with_unix_fd_list');
 
 const OBJECT_PATH = '/com/mxshift/Waytool';
-const DAEMON_BINARY = 'waytool';
+// Daemon binaries allowed to call in. `guisesh` is this fork's name for
+// it; `waytool` stays accepted so an upstream daemon still works during
+// development (tasks/T02). The D-Bus and extension identities keep
+// their upstream names on purpose.
+const DAEMON_BINS = ['guisesh', 'waytool'];
 
 const IFACE_XML = `
 <node>
@@ -208,7 +212,7 @@ function pidfdPid(fd) {
     return match ? Number(match[1]) : -1;
 }
 
-// Is the sender of `invocation` the waytool daemon?  See the
+// Is the sender of `invocation` the guisesh/waytool daemon?  See the
 // header for what this does and doesn't protect against.  Anything
 // that can't be checked counts as no.
 //
@@ -239,7 +243,7 @@ async function callerIsDaemon(invocation) {
             return false;
         // A daemon whose binary was rebuilt under it reads "(deleted)".
         const exe = GLib.file_read_link(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '');
-        if (GLib.path_get_basename(exe) !== DAEMON_BINARY)
+        if (!DAEMON_BINS.includes(GLib.path_get_basename(exe)))
             return false;
         return pidfd < 0 || pidfdPid(pidfd) === pid;
     } catch (_) {
@@ -282,7 +286,7 @@ class AgentToggle extends QuickToggle {
         this._stateId = service.connect('notify::state', () => this._sync());
         this.connect('clicked', () => {
             const op = this._service.active ? this._service.stop() : this._service.start();
-            op.catch(e => console.warn(`waytool: toggle failed: ${e.message}`));
+            op.catch(e => console.warn(`guisesh: toggle failed: ${e.message}`));
         });
         this.connect('destroy', () => service.disconnect(this._stateId));
         this._sync();
@@ -346,7 +350,7 @@ class AgentDBus {
         try {
             if (!await callerIsDaemon(invocation)) {
                 invocation.return_dbus_error('org.freedesktop.DBus.Error.AccessDenied',
-                    'only the waytool daemon may call this');
+                    'only the guisesh/waytool daemon may call this');
                 return;
             }
             // Disabled while the caller check ran — the screen locking,

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Install + enable the waytool gnome-shell extension, plus the
-# systemd user unit its Quick Settings toggle controls.
+# Install + enable this fork's gnome-shell extension (upstream UUID
+# waytool@mxshift.com), plus the systemd user unit its Quick Settings
+# toggle controls.
 #
 # Drops metadata.json + *.js into the per-user extension directory,
 # then asks gnome-extensions to enable the UUID.  Installs
-# waytool.service (pointing at this checkout's release binary)
+# guisesh.service (pointing at this checkout's release binary)
 # but leaves it off: the daemon only runs while switched on from the
 # Quick Settings toggle.  gnome-shell on Wayland loads a new or changed
 # extension only when it starts, so log out and back in afterwards.
@@ -14,7 +15,7 @@ set -eu
 UUID="waytool@mxshift.com"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="${HOME}/.local/share/gnome-shell/extensions/${UUID}"
-BIN="$(cd "$SRC/.." && pwd)/target/release/waytool"
+BIN="$(cd "$SRC/.." && pwd)/target/release/guisesh"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 for f in metadata.json extension.js service.js; do
@@ -49,15 +50,15 @@ if [[ ! -x "$BIN" ]]; then
     echo "WARNING: $BIN not built yet — run 'cargo build --release' before starting the daemon." >&2
 fi
 mkdir -p "$UNIT_DIR"
-"$SRC/../systemd/make-unit.sh" "$BIN" > "$UNIT_DIR/waytool.service"
+"$SRC/../systemd/make-unit.sh" "$BIN" > "$UNIT_DIR/guisesh.service"
 # Clear any login autostart left by an older install.sh.
 rm -f "$UNIT_DIR/graphical-session.target.wants/wayland-agent.service"
 if ! systemctl --user daemon-reload; then
     echo "WARNING: couldn't reach your systemd user manager; run 'systemctl --user daemon-reload' from your desktop session." >&2
 fi
-echo "Installed $UNIT_DIR/waytool.service (off until toggled on in Quick Settings)"
-if [[ -f /usr/lib/systemd/user/waytool.service ]]; then
-    echo "NOTE: this overrides the packaged unit, so the toggle runs $BIN; delete $UNIT_DIR/waytool.service to go back to the package's." >&2
+echo "Installed $UNIT_DIR/guisesh.service (off until toggled on in Quick Settings)"
+if [[ -f /usr/lib/systemd/user/guisesh.service ]]; then
+    echo "NOTE: this overrides the packaged unit, so the toggle runs $BIN; delete $UNIT_DIR/guisesh.service to go back to the package's." >&2
 fi
 
 if command -v gnome-extensions >/dev/null 2>&1; then
@@ -80,7 +81,7 @@ gnome-shell reloads.  Log out and back in (or reboot) — then verify
 with:
     gnome-extensions show $UUID | grep State
 
-and, with the daemon running, \`waytool windows\`.  The
-extension answers only the waytool daemon, so calling it
+and, with the daemon running, \`guisesh windows\`.  The
+extension answers only the guisesh/waytool daemon binaries, so calling it
 directly (gdbus, busctl) is refused.
 EOF

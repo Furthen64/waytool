@@ -1,0 +1,3 @@
+# WAIT and SCREENSHOT need no bound window.
+WAIT 10ms
+SCREENSHOT "early.png"

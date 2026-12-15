@@ -165,7 +165,7 @@ impl Wayland {
             .spawn(move || {
                 loop {
                     if let Err(e) = queue.blocking_dispatch(&mut state) {
-                        eprintln!("waytool: Wayland connection lost: {e}");
+                        eprintln!("guisesh: Wayland connection lost: {e}");
                         thread_shared.lock().unwrap().lost = true;
                         // Wake anything waiting on a change.
                         state.changes.send_modify(|g| *g += 1);
@@ -619,7 +619,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for State {
         {
             match read_keymap(fd.as_fd(), size) {
                 Ok(text) => state.keymap_changed = Some(text),
-                Err(e) => eprintln!("waytool: couldn't read the seat's keymap: {e:#}"),
+                Err(e) => eprintln!("guisesh: couldn't read the seat's keymap: {e:#}"),
             }
         }
     }
