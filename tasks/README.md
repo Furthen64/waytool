@@ -1,8 +1,8 @@
 # guisesh tasks
 
-Task breakdown of [`docs/MODIFICATIONS.md`](../docs/MODIFICATIONS.md) (the "guisesh" spec: a
-private, GNOME-focused derivative of waytool that lets AI agents drive GUIs through plain-text
-manuscripts). Each file is one work package sized for a single focused session.
+Task breakdown of the [guisesh specification](../README.md#specification): a private,
+GNOME-focused derivative of waytool that lets AI agents drive GUIs through plain-text
+manuscripts. Each file is one work package sized for a single focused session.
 
 ## Conventions
 
@@ -13,7 +13,8 @@ manuscripts). Each file is one work package sized for a single focused session.
   acceptance criterion is checked, or the deviation is documented.
 - File references (`src/daemon.rs`, `gnome-extension/extension.js`) were verified against the
   checkout at commit `25d2161`. Re-verify before trusting them after big changes.
-- Spec section numbers (§) refer to `docs/MODIFICATIONS.md`.
+- Spec section numbers (§) refer to the [Specification](../README.md#specification)
+  section of `README.md`.
 
 ## Dependency graph
 
